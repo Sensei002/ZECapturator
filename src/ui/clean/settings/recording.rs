@@ -240,7 +240,7 @@ fn set_resolution(state: &mut RewarpUiState, res: Resolution) {
     let cfg = &mut state.snapshot.config;
     cfg.resolution = res;
     if budget > 0 && !cfg.fits_encode_budget(budget) {
-        let pick = [FrameRate::Fps120, FrameRate::Fps60, FrameRate::Fps30]
+        let pick = [FrameRate::Fps120, FrameRate::Fps100, FrameRate::Fps60, FrameRate::Fps30]
             .into_iter()
             .filter(|f| !(cfg.codec == VideoCodec::H264 && *f == FrameRate::Fps120))
             .find(|f| {
