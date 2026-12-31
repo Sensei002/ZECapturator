@@ -24,6 +24,7 @@ impl AppConfig {
                 let fps_scale = match self.fps {
                     FrameRate::Fps30 => 0.65,
                     FrameRate::Fps60 => 1.0,
+                    FrameRate::Fps100 => 1.37,
                     FrameRate::Fps120 => 1.55,
                 };
                 let codec_scale = match self.codec {
@@ -117,24 +118,34 @@ impl AppConfig {
         }
         if budget_pixels_per_sec > 0 && !self.fits_encode_budget_for(source, budget_pixels_per_sec) {
             let max_px = self.resolution.resolved_pixel_count(source);
-            let candidates: &[(Resolution, FrameRate)] = if self.fps == FrameRate::Fps120 {
-                &[
+            let candidates: &[(Resolution, FrameRate)] = match self.fps {
+                FrameRate::Fps120 => &[
                     (Resolution::P1080, FrameRate::Fps120),
+                    (Resolution::P1080, FrameRate::Fps100),
                     (Resolution::P720, FrameRate::Fps120),
+                    (Resolution::P720, FrameRate::Fps100),
                     (Resolution::P1440, FrameRate::Fps60),
                     (Resolution::P1080, FrameRate::Fps60),
                     (Resolution::P720, FrameRate::Fps60),
                     (Resolution::P1080, FrameRate::Fps30),
                     (Resolution::P720, FrameRate::Fps30),
-                ]
-            } else {
-                &[
+                ],
+                FrameRate::Fps100 => &[
+                    (Resolution::P1080, FrameRate::Fps100),
+                    (Resolution::P720, FrameRate::Fps100),
                     (Resolution::P1440, FrameRate::Fps60),
                     (Resolution::P1080, FrameRate::Fps60),
                     (Resolution::P720, FrameRate::Fps60),
                     (Resolution::P1080, FrameRate::Fps30),
                     (Resolution::P720, FrameRate::Fps30),
-                ]
+                ],
+                _ => &[
+                    (Resolution::P1440, FrameRate::Fps60),
+                    (Resolution::P1080, FrameRate::Fps60),
+                    (Resolution::P720, FrameRate::Fps60),
+                    (Resolution::P1080, FrameRate::Fps30),
+                    (Resolution::P720, FrameRate::Fps30),
+                ],
             };
             let picked = candidates
                 .iter()
