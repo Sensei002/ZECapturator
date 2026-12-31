@@ -205,6 +205,43 @@ impl AppConfig {
             self.total_replay_window_secs()
         }
     }
+
+    /// Low-overhead instant replay preset based on the capture/encode shape
+    /// observed in NVIDIA ShadowPlay: WGC/DDA capture selection, GPU-resident
+    /// frames, hardware encoder, regular keyframes, and an in-memory replay
+    /// buffer. Uses H.264 on Maxwell-class GPUs for the widest NVENC support.
+    pub fn apply_nvidia_low_overhead_preset(
+        &mut self,
+        supports_h264: bool,
+        supports_hevc: bool,
+        encode_budget_pixels_per_sec: u64,
+    ) {
+        self.replay_on = true;
+        self.capture_backend = CaptureBackend::Auto;
+        self.resolution = Resolution::P1080;
+        self.fps = FrameRate::Fps60;
+        self.encoder_preference = EncoderPreference::Auto;
+        self.container = ContainerFormat::Mp4;
+        self.rate_control = RateControl::Cqp;
+        self.cqp_qp = 20;
+        self.gop_secs = 2;
+        self.capture_sharpen = SharpenLevel::Off;
+        self.codec = if supports_h264 {
+            VideoCodec::H264
+        } else if supports_hevc {
+            VideoCodec::Hevc
+        } else {
+            self.codec
+        };
+        if encode_budget_pixels_per_sec > 0
+            && !crate::config::fits_encode_budget(
+                self.fps.pixel_rate(self.resolution),
+                encode_budget_pixels_per_sec,
+            )
+        {
+            self.fps = FrameRate::Fps30;
+        }
+    }
 }
 
 impl Default for AppConfig {

@@ -319,9 +319,14 @@ pub(super) fn custom_length_row(ui: &mut Ui, state: &mut RewarpUiState, now: f64
 
 pub(super) fn clips(ui: &mut Ui, state: &mut RewarpUiState, now: f64) {
     card(ui, "Instant replay", |ui| {
-        row(ui, "Recording preset", tr_ui("Applies a low-overhead setup for instant replay on this PC."), |ui| {
+        row(ui, "ShadowPlay-style (low overhead)", tr_ui("Uses settings that keep GPU load low on this PC."), |ui| {
             if ui.add(Button::secondary(tr_ui("Apply preset"))).clicked() {
-                apply_low_overhead_preset(state);
+                let hw = &state.snapshot.hardware;
+                state.snapshot.config.apply_nvidia_low_overhead_preset(
+                    hw.supports_h264,
+                    hw.supports_hevc,
+                    hw.encode_budget_pixels_per_sec,
+                );
                 commit(state, now);
             }
         });
@@ -347,31 +352,6 @@ pub(super) fn clips(ui: &mut Ui, state: &mut RewarpUiState, now: f64) {
     });
 }
 
-fn apply_low_overhead_preset(state: &mut RewarpUiState) {
-    let hw = state.snapshot.hardware.clone();
-    let cfg = &mut state.snapshot.config;
-    cfg.replay_on = true;
-    cfg.resolution = Resolution::P1080;
-    cfg.fps = FrameRate::Fps60;
-    cfg.encoder_preference = EncoderPreference::Auto;
-    cfg.container = ContainerFormat::Mp4;
-    cfg.rate_control = RateControl::Cqp;
-    cfg.cqp_qp = 20;
-    cfg.gop_secs = 2;
-    cfg.capture_sharpen = SharpenLevel::Off;
-    // Prefer H.264 for the widest hardware compatibility (Maxwell/GTX 950).
-    if hw.supports_h264 {
-        cfg.codec = VideoCodec::H264;
-    } else if hw.supports_hevc {
-        cfg.codec = VideoCodec::Hevc;
-    }
-    // Keep the choice within the measured encoder budget when known.
-    let budget = hw.encode_budget_pixels_per_sec;
-    if budget > 0 && !cfg.fits_encode_budget(budget) {
-        cfg.fps = FrameRate::Fps30;
-    }
-}
-
 /// What is recorded when no game is running, and how.
 pub(super) fn screen(ui: &mut Ui, state: &mut RewarpUiState, now: f64) {
     card(ui, "", |ui| {
@@ -387,6 +367,7 @@ pub(super) fn screen(ui: &mut Ui, state: &mut RewarpUiState, now: f64) {
                         picked = true;
                     }
                 }
+                kit::option_disabled(ui, "NVIDIA accelerated capture", "No supported NVIDIA capture interface");
                 picked
             });
         });
