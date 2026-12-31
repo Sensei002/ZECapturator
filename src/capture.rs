@@ -92,6 +92,8 @@ pub struct Source {
     pub size_hint: Option<(u32, u32)>,
     /// Make a small picture larger to reach the chosen size.
     pub upscale: bool,
+    /// Which Windows capture path to use.
+    pub backend: crate::config::CaptureBackend,
 }
 
 /// A captured picture.
@@ -179,7 +181,7 @@ impl GpuCapturePipeline {
                 None => crate::win_ffi::find_monitor(&cfg.desktop_monitor).map(|m| HMONITOR(m.handle as *mut _)),
             };
             let hdr_active = detect_output_hdr(&device, monitor);
-            let sources = Sources::open(&device, source.window, monitor, cfg.show_cursor, hdr_active);
+            let sources = Sources::open(&device, source.window, monitor, cfg.show_cursor, hdr_active, source.backend);
 
             let native_size = cfg.resolution.is_native();
             let preset = cfg.resolution.dimensions().unwrap_or((1920, 1080));
@@ -205,7 +207,8 @@ impl GpuCapturePipeline {
             crate::log::info(
                 "capture",
                 &format!(
-                    "source={} window={:?} in={}x{} out={width}x{height} hdr={hdr_active}",
+                    "backend={:?} source={} window={:?} in={}x{} out={width}x{height} hdr={hdr_active}",
+                    source.backend,
                     sources.name(),
                     source.window,
                     in_size.0,

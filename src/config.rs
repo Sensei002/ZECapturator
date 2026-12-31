@@ -164,6 +164,9 @@ pub struct AppConfig {
     pub desktop_monitor: String,
     /// The mouse pointer is in recordings of the screen and of windows.
     pub show_cursor: bool,
+    /// How the screen or game picture is captured.
+    #[serde(default)]
+    pub capture_backend: CaptureBackend,
     /// While a game runs only its sound is recorded, not everything playing.
     pub only_game_audio: bool,
     /// Sound effects that are switched off one by one.
@@ -288,6 +291,7 @@ impl Default for AppConfig {
             game_profiles: Vec::new(),
             desktop_monitor: String::new(),
             show_cursor: true,
+            capture_backend: CaptureBackend::Auto,
             only_game_audio: false,
             sounds_off: Vec::new(),
             autoplay_clips: true,

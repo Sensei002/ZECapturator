@@ -324,7 +324,7 @@ fn every_kind_of_full_screen_is_recorded() {
             let (_game, window) = start_game(mode, screen_to_test());
             let window = window.0 as isize;
             let monitor = crate::game_detector::monitor_for_hwnd(window);
-            let mut sources = Sources::open(&device, Some(window), monitor, cursor, false);
+            let mut sources = Sources::open(&device, Some(window), monitor, cursor, false, crate::config::CaptureBackend::Auto);
             let mut pace = crate::pace::Pacer::new(60);
             let mut tick = |seen: &mut Seen| {
                 let got = sources.latest(true, |t| Some(seen.look(&device, &context, t)));
@@ -361,7 +361,7 @@ fn leaving_full_screen_shows_no_desktop() {
         let (_game, window) = start_game(Mode::Exclusive, screen_to_test());
         let window = window.0 as isize;
         let monitor = crate::game_detector::monitor_for_hwnd(window);
-        let mut sources = Sources::open(&device, Some(window), monitor, true, false);
+        let mut sources = Sources::open(&device, Some(window), monitor, true, false, crate::config::CaptureBackend::Auto);
         let start = Instant::now();
         let (mut other, mut late) = (0, 0);
         while start.elapsed() < Duration::from_millis(6800) {

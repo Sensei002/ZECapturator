@@ -426,6 +426,56 @@ pub(super) fn custom_label(secs: u32, short: bool) -> &'static str {
     })
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+pub enum CaptureBackend {
+    /// Pick the best Windows capture path for the source (WGC or Desktop Duplication).
+    #[default]
+    Auto,
+    /// Windows Graphics Capture (WGC). Best for windowed/borderless games.
+    WindowsGraphicsCapture,
+    /// DXGI Desktop Duplication. Best for exclusive fullscreen / desktop capture.
+    DesktopDuplication,
+    /// Reserved for a documented, legitimately usable NVIDIA capture interface.
+    /// Not offered unless a supported interface is actually detected.
+    NvidiaAccelerated,
+}
+
+impl CaptureBackend {
+    pub const ALL: [Self; 3] = [Self::Auto, Self::WindowsGraphicsCapture, Self::DesktopDuplication];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Auto => "Automatic",
+            Self::WindowsGraphicsCapture => "Windows Graphics Capture",
+            Self::DesktopDuplication => "Desktop Duplication (DXGI)",
+            Self::NvidiaAccelerated => "NVIDIA accelerated capture",
+        }
+    }
+
+    pub fn description(self) -> &'static str {
+        match self {
+            Self::Auto => "Picks the most reliable Windows capture path for the game.",
+            Self::WindowsGraphicsCapture => "Uses Windows Graphics Capture. Good for windows and borderless games.",
+            Self::DesktopDuplication => "Copies the screen through DXGI. Good for exclusive fullscreen.",
+            Self::NvidiaAccelerated => "Uses a supported NVIDIA capture interface when available.",
+        }
+    }
+
+    /// A supported, legitimately usable NVIDIA capture interface is present.
+    /// NVFBC/NVIFR are proprietary/deprecated and not used; ShadowPlay internals
+    /// are not redistributable. This stays false until a documented interface exists.
+    pub fn nvidia_capture_available() -> bool {
+        false
+    }
+
+    pub fn is_available(self) -> bool {
+        match self {
+            Self::NvidiaAccelerated => Self::nvidia_capture_available(),
+            _ => true,
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SharpenLevel {
     Off,

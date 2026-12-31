@@ -33,6 +33,9 @@ pub(super) fn sanitize_config_for_hardware(cfg: &mut AppConfig, hw: &HardwareInf
             VideoCodec::H264
         };
     }
+    if !cfg.capture_backend.is_available() {
+        cfg.capture_backend = rewarp::config::CaptureBackend::Auto;
+    }
     cfg.downgrade_to_encode_budget(hw.encode_budget_pixels_per_sec);
 }
 

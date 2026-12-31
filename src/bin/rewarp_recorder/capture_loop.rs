@@ -90,6 +90,7 @@ struct OpenedFor {
     window_is_there: bool,
     monitor: String,
     cursor: bool,
+    backend: rewarp::config::CaptureBackend,
 }
 
 impl OpenedFor {
@@ -106,6 +107,7 @@ impl OpenedFor {
             window_is_there: live.window.is_some_and(is_window_alive),
             monitor: cfg.desktop_monitor.clone(),
             cursor: cfg.show_cursor,
+            backend: cfg.capture_backend,
         }
     }
 }
@@ -306,7 +308,7 @@ impl Capture {
     fn open(&mut self, live: &Live, size: Option<(u32, u32)>) {
         // The old one first: some encoders allow one at a time.
         self.pipeline = None;
-        let source = Source { window: live.window, size_hint: size, ..Source::default() };
+        let source = Source { window: live.window, size_hint: size, backend: live.cfg.capture_backend, ..Source::default() };
         self.pipeline = GpuCapturePipeline::open(&live.cfg, &live.hardware, source);
         self.failed_at = self.pipeline.is_none().then(Instant::now);
         self.last_video = Instant::now();

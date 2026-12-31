@@ -205,6 +205,7 @@ impl Sources {
         monitor: Option<HMONITOR>,
         cursor: bool,
         hdr: bool,
+        backend: crate::config::CaptureBackend,
     ) -> Self {
         let mut new = Self {
             device: device.clone(),
@@ -223,16 +224,45 @@ impl Sources {
             asked_at: 0,
             no_copy_until: 0,
         };
-        if window.is_some() || (cursor && !hdr) {
-            new.wgc = new.capture_window();
-        }
-        if new.wgc.is_none() {
-            let mut copy = ScreenCopy::new(device, monitor, hdr);
-            if copy.open() {
-                new.copy = Some(copy);
-            } else {
-                new.wgc = WgcCapture::of_monitor(device, monitor, cursor);
-                new.copy = new.wgc.is_none().then_some(copy);
+        match backend {
+            crate::config::CaptureBackend::WindowsGraphicsCapture => {
+                new.wgc = new.capture_window();
+                if new.wgc.is_none() {
+                    // WGC failed to start: fall back so capture still works.
+                    let mut copy = ScreenCopy::new(device, monitor, hdr);
+                    if copy.open() {
+                        new.copy = Some(copy);
+                    } else {
+                        new.wgc = WgcCapture::of_monitor(device, monitor, cursor);
+                        new.copy = new.wgc.is_none().then_some(copy);
+                    }
+                }
+            }
+            crate::config::CaptureBackend::DesktopDuplication => {
+                let mut copy = ScreenCopy::new(device, monitor, hdr);
+                if copy.open() {
+                    new.copy = Some(copy);
+                } else {
+                    // Duplication failed (common on some hybrid-GPU setups): fall back to WGC.
+                    new.wgc = new.capture_window();
+                    new.copy = new.wgc.is_none().then_some(copy);
+                }
+            }
+            // NvidiaAccelerated is only selectable when a documented interface exists.
+            // If it ever appears in config without support, use the safe Auto path.
+            crate::config::CaptureBackend::Auto | crate::config::CaptureBackend::NvidiaAccelerated => {
+                if window.is_some() || (cursor && !hdr) {
+                    new.wgc = new.capture_window();
+                }
+                if new.wgc.is_none() {
+                    let mut copy = ScreenCopy::new(device, monitor, hdr);
+                    if copy.open() {
+                        new.copy = Some(copy);
+                    } else {
+                        new.wgc = WgcCapture::of_monitor(device, monitor, cursor);
+                        new.copy = new.wgc.is_none().then_some(copy);
+                    }
+                }
             }
         }
         new

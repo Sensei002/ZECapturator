@@ -2,11 +2,11 @@
 
 use egui::{Ui, Vec2};
 use rewarp::config::{
-    fits_encode_budget, ClipLength, ContainerFormat, EcoMode, EncoderPreference,
+    fits_encode_budget, CaptureBackend, ClipLength, ContainerFormat, EcoMode, EncoderPreference,
     FrameRate, RateControl, Resolution, SharpenLevel, VideoCodec, VideoQuality,
 };
 use rewarp::ui_kit::theme::{color, space};
-use rewarp::ui_kit::Toggle;
+use rewarp::ui_kit::{Button, Toggle};
 
 use super::kit::{self, card, divider, row};
 use super::{commit, commit_soon};
@@ -319,6 +319,13 @@ pub(super) fn custom_length_row(ui: &mut Ui, state: &mut RewarpUiState, now: f64
 
 pub(super) fn clips(ui: &mut Ui, state: &mut RewarpUiState, now: f64) {
     card(ui, "Instant replay", |ui| {
+        row(ui, "Recording preset", tr_ui("Applies a low-overhead setup for instant replay on this PC."), |ui| {
+            if ui.add(Button::secondary(tr_ui("Apply preset"))).clicked() {
+                apply_low_overhead_preset(state);
+                commit(state, now);
+            }
+        });
+        divider(ui);
         clip_length_rows(ui, state, now);
         divider(ui);
         let tail = state.snapshot.config.clip_post_buffer_secs;
@@ -340,10 +347,50 @@ pub(super) fn clips(ui: &mut Ui, state: &mut RewarpUiState, now: f64) {
     });
 }
 
+fn apply_low_overhead_preset(state: &mut RewarpUiState) {
+    let hw = state.snapshot.hardware.clone();
+    let cfg = &mut state.snapshot.config;
+    cfg.replay_on = true;
+    cfg.resolution = Resolution::P1080;
+    cfg.fps = FrameRate::Fps60;
+    cfg.encoder_preference = EncoderPreference::Auto;
+    cfg.container = ContainerFormat::Mp4;
+    cfg.rate_control = RateControl::Cqp;
+    cfg.cqp_qp = 20;
+    cfg.gop_secs = 2;
+    cfg.capture_sharpen = SharpenLevel::Off;
+    // Prefer H.264 for the widest hardware compatibility (Maxwell/GTX 950).
+    if hw.supports_h264 {
+        cfg.codec = VideoCodec::H264;
+    } else if hw.supports_hevc {
+        cfg.codec = VideoCodec::Hevc;
+    }
+    // Keep the choice within the measured encoder budget when known.
+    let budget = hw.encode_budget_pixels_per_sec;
+    if budget > 0 && !cfg.fits_encode_budget(budget) {
+        cfg.fps = FrameRate::Fps30;
+    }
+}
+
 /// What is recorded when no game is running, and how.
 pub(super) fn screen(ui: &mut Ui, state: &mut RewarpUiState, now: f64) {
     card(ui, "", |ui| {
         monitor_row(ui, state, now);
+        let backend = state.snapshot.config.capture_backend;
+        row(ui, "Capture method", tr_ui(backend.description()), |ui| {
+            kit::dropdown(ui, "capture_backend", tr_ui(backend.label()), DD_W, 280.0, |ui| {
+                let mut picked = false;
+                for b in CaptureBackend::ALL {
+                    if kit::option(ui, b.label(), backend == b) {
+                        state.snapshot.config.capture_backend = b;
+                        commit(state, now);
+                        picked = true;
+                    }
+                }
+                picked
+            });
+        });
+        divider(ui);
         row(ui, "Show the mouse pointer", tr_ui("In recordings of your screen. Games draw their own."), |ui| {
             if ui.add(Toggle::new(&mut state.snapshot.config.show_cursor, color::ACCENT_DEFAULT)).changed() {
                 commit(state, now);
