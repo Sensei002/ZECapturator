@@ -89,16 +89,23 @@ impl Resolution {
 pub enum FrameRate {
     Fps30,
     Fps60,
+    Fps100,
     Fps120,
 }
 
 impl FrameRate {
-    pub const ALL: [FrameRate; 3] = [FrameRate::Fps30, FrameRate::Fps60, FrameRate::Fps120];
+    pub const ALL: [FrameRate; 4] = [
+        FrameRate::Fps30,
+        FrameRate::Fps60,
+        FrameRate::Fps100,
+        FrameRate::Fps120,
+    ];
 
     pub fn as_u32(self) -> u32 {
         match self {
             FrameRate::Fps30 => 30,
             FrameRate::Fps60 => 60,
+            FrameRate::Fps100 => 100,
             FrameRate::Fps120 => 120,
         }
     }
@@ -107,6 +114,7 @@ impl FrameRate {
         match self {
             FrameRate::Fps30 => "30 fps",
             FrameRate::Fps60 => "60 fps",
+            FrameRate::Fps100 => "100 fps",
             FrameRate::Fps120 => "120 fps",
         }
     }
@@ -115,6 +123,7 @@ impl FrameRate {
         match self {
             FrameRate::Fps30 => "30fps",
             FrameRate::Fps60 => "60fps",
+            FrameRate::Fps100 => "100fps",
             FrameRate::Fps120 => "120fps",
         }
     }

@@ -450,6 +450,29 @@ mod tests {
     }
 
     #[test]
+    fn hundred_fps_is_a_supported_budget_step_and_round_trips() {
+        assert_eq!(FrameRate::Fps100.as_u32(), 100);
+        assert_eq!(FrameRate::Fps100.label(), "100 fps");
+        assert_eq!(FrameRate::Fps100.compact_label(), "100fps");
+        assert!(FrameRate::ALL.contains(&FrameRate::Fps100));
+
+        let mut cfg = AppConfig {
+            codec: VideoCodec::Hevc,
+            resolution: Resolution::P1080,
+            fps: FrameRate::Fps120,
+            ..AppConfig::default()
+        };
+        assert!(cfg.downgrade_to_encode_budget(210_000_000));
+        assert_eq!(cfg.resolution, Resolution::P1080);
+        assert_eq!(cfg.fps, FrameRate::Fps100);
+
+        let toml = toml::to_string(&cfg).unwrap();
+        assert_eq!(toml::from_str::<AppConfig>(&toml).unwrap().fps, FrameRate::Fps100);
+        let json = serde_json::to_string(&cfg).unwrap();
+        assert_eq!(serde_json::from_str::<AppConfig>(&json).unwrap().fps, FrameRate::Fps100);
+    }
+
+    #[test]
     fn typed_clip_lengths_parse() {
         let p = ClipLength::parse_custom;
         assert_eq!(p("90"), Some(90));
